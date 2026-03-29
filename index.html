@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Professionelle Schlüsselverwaltung – Offline & Mehrpersonen">
+<title>Schlüsselverwaltung</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --primary:        #2563eb;
+    --primary-dark:   #1d4ed8;
+    --primary-light:  #dbeafe;
+    --primary-xlight: #eff6ff;
+    --success:        #16a34a;
+    --success-light:  #dcfce7;
+    --warning:        #d97706;
+    --warning-light:  #fef3c7;
+    --danger:         #dc2626;
+    --danger-light:   #fef2f2;
+    --gray-50:  #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --radius: 12px;
+    --shadow:    0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -1px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 20px -3px rgba(0,0,0,0.1), 0 4px 8px -2px rgba(0,0,0,0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* =========================================================
+     HEADER
+  ========================================================= */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: 14px 20px;
+    padding-top: max(14px, env(safe-area-inset-top, 14px));
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-md);
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .header h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+  .header .subtitle { font-size: 11px; opacity: 0.75; margin-top: 2px; }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    opacity: 0.9;
+    flex-shrink: 0;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    transition: background 0.3s;
+  }
+  .status-dot.offline { background: #fca5a5; }
+
+  /* =========================================================
+     NAVIGATION
+  ========================================================= */
+  .nav-tabs {
+    display: flex;
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    position: sticky;
+    top: 57px;
+    z-index: 99;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    flex: 1;
+    min-width: 56px;
+    padding: 10px 6px 8px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--gray-500);
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    text-transform: uppercase;
+  }
+  .nav-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: var(--primary-xlight);
+  }
+  .tab-icon { font-size: 19px; display: block; margin-bottom: 3px; }
+
+  /* =========================================================
+     PAGES
+  ========================================================= */
+  .page { display: none; padding: 16px; padding-bottom: 40px; }
+  .page.active { display: block; }
+  .inner { max-width: 900px; margin: 0 auto; }
+
+  /* =========================================================
+     CARDS
+  ========================================================= */
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gray-800);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  /* =========================================================
+     DASHBOARD – Stats-Kacheln
+  ========================================================= */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stat-card:active { transform: scale(0.97); box-shadow: none; }
+  .stat-icon { font-size: 22px; margin-bottom: 6px; display: block; }
+  .stat-number { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-500);
+    margin-top: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Dashboard – Quick Actions */
+  .quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .quick-btn {
+    padding: 14px 12px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .quick-btn:active { transform: scale(0.97); }
+  .quick-btn-primary { background: var(--primary); color: white; }
+  .quick-btn-primary:hover { background: var(--primary-dark); }
+  .quick-btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+  .quick-btn-outline:hover { background: var(--primary-xlight); }
+
+  /* Dashboard – Warnungen */
+  .warning-item {
+    background: var(--warning-light);
+    border: 1px solid #fde68a;
+    border-left: 4px solid var(--warning);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .warning-item .wi-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .warning-item .wi-text strong { display: block; font-size: 13px; color: var(--gray-800); }
+  .warning-item .wi-text span { font-size: 12px; color: var(--warning); font-weight: 600; }
+
+  /* Dashboard – Letzte Einträge */
+  .recent-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: background 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-thumb {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    background: var(--gray-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .recent-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .recent-info { flex: 1; min-width: 0; }
+  .recent-nr { font-weight: 700; font-size: 14px; }
+  .recent-desc {
+    font-size: 12px;
+    color: var(--gray-500);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .mini-badge {
+    padding: 4px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .mb-out  { background: var(--warning-light); color: var(--warning); }
+  .mb-in   { background: var(--success-light);  color: var(--success); }
+  .mb-over { background: var(--danger-light);   color: var(--danger); }
+
+  /* Setup-Hinweis */
+  .setup-notice {
+    background: var(--primary-xlight);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+  .setup-notice.show { display: flex; }
+  .setup-notice p { font-size: 13px; color: var(--primary-dark); line-height: 1.6; }
+  .setup-notice a { color: var(--primary); font-weight: 700; text-decoration: none; }
+
+  /* =========================================================
+     FORMULARE
+  ========================================================= */
+  .form-group { margin-bottom: 13px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gray-600);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1.5px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--gray-800);
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  }
+  .form-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236b7280' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    padding-right: 36px;
+  }
+
+  /* =========================================================
+     BUTTONS
+  ========================================================= */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    letter-spacing: -0.01em;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary  { background: var(--primary);  color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-primary:disabled { background: var(--gray-300); cursor: not-allowed; transform: none; }
+  .btn-success  { background: var(--success);  color: white; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger   { background: var(--danger);   color: white; }
+  .btn-outline  { background: white; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary-xlight); }
+  .btn-gray     { background: var(--gray-200); color: var(--gray-600); }
+  .btn-purple   { background: #7c3aed; color: white; }
+  .btn-sm { padding: 8px 14px; font-size: 12px; width: auto; }
+
+  /* =========================================================
+     FOTO-BEREICH
+  ========================================================= */
+  .photo-section {
+    border: 2px dashed var(--gray-300);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 14px;
+    background: var(--gray-50);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .photo-section.has-photo {
+    border-color: var(--primary);
+    border-style: solid;
+    background: var(--primary-xlight);
+  }
+  .photo-preview {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    display: none;
+    box-shadow: var(--shadow);
+  }
+  .photo-placeholder .ph-icon { font-size: 36px; margin-bottom: 8px; display: block; }
+  .photo-placeholder p { font-size: 13px; color: var(--gray-500); line-height: 1.5; }
+  .photo-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .photo-buttons .btn { flex: 1; min-width: 80px; max-width: 140px; }
+  #cameraInput, #fileInput { display: none; }
+
+  /* =========================================================
+     QR BRIDGE (Handy-Foto)
+  ========================================================= */
+  .qr-bridge-section {
+    display: none;
+    border: 2px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 14px;
+    background: white;
+    animation: fadeIn 0.2s ease;
+  }
+  .qr-bridge-section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .qr-bridge-section h3 {
+    font-size: 15px;
+    color: var(--primary);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .qr-bridge-section p { font-size: 12px; color: var(--gray-500); margin-bottom: 12px; line-height: 1.6; }
+  #qrCodeDisplay { display: inline-block; margin: 0 auto 10px; border-radius: 8px; overflow: hidden; }
+  .qr-fallback-link { font-size: 12px; color: var(--gray-400); margin-bottom: 10px; }
+  .qr-fallback-link a { color: var(--primary); font-weight: 600; }
+  .qr-status {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-block;
+  }
+  .qr-status.waiting  { background: var(--warning-light); color: var(--warning); }
+  .qr-status.received { background: var(--success-light);  color: var(--success); }
+
+  /* =========================================================
+     SCHLÜSSEL-LISTE
+  ========================================================= */
+  .search-bar { position: relative; margin-bottom: 12px; }
+  .search-bar input {
+    width: 100%;
+    padding: 11px 13px 11px 40px;
+    border: 1.5px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-bar input:focus { outline: none; border-color: var(--primary); }
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-400);
+    font-size: 15px;
+    pointer-events: none;
+  }
+
+  .filter-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1.5px solid var(--gray-300);
+    background: white;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  .key-item {
+    background: white;
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    margin-bottom: 9px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key-item:active { transform: scale(0.985); box-shadow: none; }
+  .key-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: var(--gray-100);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    overflow: hidden;
+  }
+  .key-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .key-info { flex: 1; min-width: 0; }
+  .key-nr { font-weight: 700; font-size: 15px; }
+  .key-desc {
+    font-size: 12px;
+    color: var(--gray-500);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .key-status {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .status-ausgegeben { background: var(--warning-light); color: var(--warning); }
+  .status-verfuegbar { background: var(--success-light);  color: var(--success); }
+  .status-overdue    { background: var(--danger-light);   color: var(--danger); }
+
+  /* =========================================================
+     DETAIL-OVERLAY
+  ========================================================= */
+  .detail-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--gray-100);
+    z-index: 200;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .detail-overlay.active { display: block; }
+
+  .detail-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 14px 20px;
+    padding-top: max(14px, env(safe-area-inset-top, 14px));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+  }
+  .detail-back {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .detail-body { padding: 16px; max-width: 700px; margin: 0 auto; }
+  .detail-photo {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: var(--radius);
+    background: white;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .detail-section {
+    background: white;
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .detail-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  .detail-field {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .detail-field:last-child { border-bottom: none; }
+  .detail-field .df-label { font-size: 13px; color: var(--gray-500); flex-shrink: 0; }
+  .detail-field .df-value { font-size: 13px; color: var(--gray-800); font-weight: 600; text-align: right; }
+
+  /* =========================================================
+     STATISTIK
+  ========================================================= */
+  .bar-row { margin-bottom: 12px; }
+  .bar-head { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .bar-name { font-size: 13px; color: var(--gray-700); }
+  .bar-count { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .bar-track { height: 6px; border-radius: 3px; background: var(--gray-100); overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 3px; background: var(--primary); transition: width 0.5s ease; }
+
+  /* =========================================================
+     SETUP
+  ========================================================= */
+  .setup-section {
+    background: white;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .setup-section h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gray-800);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step { display: flex; gap: 12px; margin-bottom: 12px; }
+  .step:last-child { margin-bottom: 0; }
+  .step-num {
+    background: var(--primary);
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-text { font-size: 13px; color: var(--gray-600); line-height: 1.6; }
+  .step-text strong { color: var(--gray-800); }
+  .step-text code {
+    background: var(--gray-100);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--primary-dark);
+  }
+  .conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  .conn-badge.ok  { background: var(--success-light); color: var(--success); }
+  .conn-badge.nok { background: var(--gray-100);      color: var(--gray-500); }
+  .conn-badge.err { background: var(--danger-light);  color: var(--danger); }
+
+  /* =========================================================
+     TOAST
+  ========================================================= */
+  .toast {
+    position: fixed;
+    bottom: max(24px, env(safe-area-inset-bottom, 24px));
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--gray-800);
+    color: white;
+    padding: 11px 22px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: var(--shadow-lg);
+    white-space: nowrap;
+    max-width: calc(100vw - 48px);
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* =========================================================
+     DIVERSES
+  ========================================================= */
+  .spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid rgba(255,255,255,0.35);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .system-fields { display: none; }
+  .system-fields.visible { display: block; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--gray-400);
+  }
+  .empty-state .es-icon { font-size: 44px; margin-bottom: 10px; display: block; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* =========================================================
+     RESPONSIVE
+  ========================================================= */
+  @media (min-width: 480px) {
+    .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    .quick-actions { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 640px) {
+    .page { padding: 20px; padding-bottom: 48px; }
+    .nav-tab { font-size: 11px; padding: 11px 8px 9px; }
+    .tab-icon { font-size: 20px; }
+    .header h1 { font-size: 21px; }
+  }
+  @media (min-width: 900px) {
+    .nav-tabs { justify-content: center; }
+    .nav-tab { max-width: 150px; }
+    .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>🔑 Schlüsselverwaltung</h1>
+      <div class="subtitle" id="headerSubtitle">RiMa Design</div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusLabel">Offline</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NAVIGATION ===== -->
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showPage('dashboard',this)">
+    <span class="tab-icon">🏠</span>Dashboard
+  </button>
+  <button class="nav-tab" onclick="showPage('erfassung',this)">
+    <span class="tab-icon">✏️</span>Erfassung
+  </button>
+  <button class="nav-tab" onclick="showPage('liste',this)">
+    <span class="tab-icon">📋</span>Übersicht
+  </button>
+  <button class="nav-tab" onclick="showPage('stats',this)">
+    <span class="tab-icon">📊</span>Statistik
+  </button>
+  <button class="nav-tab" onclick="showPage('settings',this)">
+    <span class="tab-icon">⚙️</span>Setup
+  </button>
+</div>
+
+
+<!-- =========================================================
+     DASHBOARD
+========================================================= -->
+<div id="page-dashboard" class="page active">
+  <div class="inner">
+
+    <div class="setup-notice" id="setupNotice">
+      <div style="font-size:22px; flex-shrink:0;">⚙️</div>
+      <p>Noch keine API-URL konfiguriert.
+        <a href="#" onclick="navTo('settings'); return false;">Jetzt einrichten →</a>
+      </p>
+    </div>
+
+    <!-- Stat-Kacheln -->
+    <div class="stats-grid">
+      <div class="stat-card" onclick="navTo('liste')">
+        <span class="stat-icon">🔑</span>
+        <div class="stat-number" id="dTotal" style="color:var(--primary)">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card" onclick="filterGo('ausgegeben')">
+        <span class="stat-icon">📤</span>
+        <div class="stat-number" id="dAusgegeben" style="color:var(--warning)">0</div>
+        <div class="stat-label">Ausgegeben</div>
+      </div>
+      <div class="stat-card" onclick="filterGo('verfuegbar')">
+        <span class="stat-icon">✅</span>
+        <div class="stat-number" id="dVerfuegbar" style="color:var(--success)">0</div>
+        <div class="stat-label">Verfügbar</div>
+      </div>
+      <div class="stat-card" onclick="filterGo('ueberfaellig')">
+        <span class="stat-icon">⚠️</span>
+        <div class="stat-number" id="dOverdue" style="color:var(--danger)">0</div>
+        <div class="stat-label">Überfällig</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button class="quick-btn quick-btn-primary" onclick="navTo('erfassung')">
+        ➕ Neu erfassen
+      </button>
+      <button class="quick-btn quick-btn-outline" onclick="syncFromSheets()">
+        🔄 Synchronisieren
+      </button>
+    </div>
+
+    <!-- Warnungen -->
+    <div id="dashWarnings"></div>
+
+    <!-- Letzte Einträge -->
+    <div class="card">
+      <div class="card-title">🕐 Letzte Einträge</div>
+      <div id="dashRecent">
+        <div class="empty-state" style="padding:20px 0 4px;">
+          <span class="es-icon" style="font-size:30px;">🔑</span>
+          <p>Noch keine Schlüssel erfasst</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- =========================================================
+     ERFASSUNG
+========================================================= -->
+<div id="page-erfassung" class="page">
+  <div class="inner">
+
+    <!-- Foto -->
+    <div class="card">
+      <div class="card-title">
+        📷 Schlüsselbild
+        <span style="font-size:11px;color:var(--gray-400);font-weight:400;margin-left:2px;">optional</span>
+      </div>
+
+      <div class="photo-section" id="photoSection">
+        <img id="photoPreview" class="photo-preview" alt="Schlüsselfoto">
+        <div id="photoPlaceholder" class="photo-placeholder">
+          <span class="ph-icon">📷</span>
+          <p>Foto aufnehmen, aus Ordner wählen<br>oder per Handy fotografieren</p>
+        </div>
+        <div class="photo-buttons">
+          <button class="btn btn-primary btn-sm"  onclick="openCamera()">📸 Kamera</button>
+          <button class="btn btn-outline btn-sm"  onclick="openFilePicker()">📁 Ordner</button>
+          <button class="btn btn-purple btn-sm"   onclick="startQrBridge()">📱 Handy</button>
+          <button class="btn btn-gray btn-sm"     onclick="clearPhoto()">✕</button>
+        </div>
+      </div>
+
+      <!-- QR-Bridge -->
+      <div id="qrBridgeSection" class="qr-bridge-section">
+        <h3>📱 Foto mit Handy aufnehmen</h3>
+        <p>Scanne den QR-Code mit einem beliebigen Handy.<br>
+           Die Kamera öffnet sich – das Foto wird automatisch hierher übertragen.</p>
+        <div id="qrCodeDisplay"></div>
+        <div id="qrFallbackLink" class="qr-fallback-link"></div>
+        <div id="qrBridgeStatus" class="qr-status waiting">⏳ Warte auf Foto...</div>
+        <br>
+        <button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="stopQrBridge()">✕ Abbrechen</button>
+      </div>
+
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handlePhoto(this)">
+      <input type="file" id="fileInput"   accept="image/*"                       onchange="handlePhoto(this)">
+    </div>
+
+    <!-- Schlüsseldaten -->
+    <div class="card">
+      <div class="card-title">🔑 Schlüsseldaten</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Schlüssel-Nr. *</label>
+          <input type="text" id="schluesselNr" class="form-input" placeholder="z.B. S-001" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Anzahl</label>
+          <input type="number" id="anzahl" class="form-input" value="1" min="1">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Bezeichnung *</label>
+        <input type="text" id="bezeichnung" class="form-input" placeholder="z.B. Haupteingang Büro" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Schlüsseltyp</label>
+        <select id="schluesselTyp" class="form-select" onchange="toggleSystemFields()">
+          <option value="">-- Auswählen --</option>
+          <option value="Einzelschlüssel">Einzelschlüssel</option>
+          <option value="Schliesssystem">Schliesssystem</option>
+          <option value="Transponder">Transponder</option>
+          <option value="Chipkarte">Chipkarte</option>
+          <option value="Codekarte">Codekarte</option>
+          <option value="Tresorschlüssel">Tresorschlüssel</option>
+          <option value="Möbelschlüssel">Möbelschlüssel</option>
+          <option value="Briefkastenschlüssel">Briefkastenschlüssel</option>
+          <option value="Andere">Andere</option>
+        </select>
+      </div>
+
+      <div id="systemFields" class="system-fields">
+        <div class="form-group">
+          <label class="form-label">Schliesssystem-Name</label>
+          <input type="text" id="systemName" class="form-input" placeholder="z.B. Kaba Star">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Schliesssystem-Gruppe</label>
+          <input type="text" id="systemGruppe" class="form-input" placeholder="z.B. Gruppe A / Hauptgebäude">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Hersteller</label>
+          <input type="text" id="hersteller" class="form-input" placeholder="z.B. Kaba, Dorma">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Profil</label>
+          <input type="text" id="profil" class="form-input" placeholder="z.B. Wendeschlüssel">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Standort / Objekt</label>
+        <input type="text" id="standort" class="form-input" placeholder="z.B. Bürogebäude Musterstrasse 1">
+      </div>
+    </div>
+
+    <!-- Ausgabe -->
+    <div class="card">
+      <div class="card-title">👤 Ausgabe</div>
+      <div class="form-group">
+        <label class="form-label">Ausgegeben an</label>
+        <input type="text" id="ausgegebenAn" class="form-input" placeholder="Name der Person">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ausgabedatum</label>
+          <input type="date" id="ausgabeDatum" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rückgabedatum</label>
+          <input type="date" id="rueckgabeDatum" class="form-input">
+        </div>
+      </div>
+    </div>
+
+    <!-- Bemerkung -->
+    <div class="card">
+      <div class="card-title">📝 Bemerkung</div>
+      <div class="form-group">
+        <textarea id="bemerkung" class="form-textarea" placeholder="Zusätzliche Informationen..."></textarea>
+      </div>
+    </div>
+
+    <button class="btn btn-success" id="submitBtn" onclick="submitKey()" style="margin-bottom:24px;">
+      ✅ Schlüssel speichern
+    </button>
+
+  </div>
+</div>
+
+
+<!-- =========================================================
+     ÜBERSICHT
+========================================================= -->
+<div id="page-liste" class="page">
+  <div class="inner">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput"
+             placeholder="Suchen nach Nr., Bezeichnung, Person..."
+             oninput="renderKeyList()">
+    </div>
+    <div class="filter-chips">
+      <button class="chip active"  onclick="setFilter('alle',this)">Alle</button>
+      <button class="chip"         onclick="setFilter('ausgegeben',this)">Ausgegeben</button>
+      <button class="chip"         onclick="setFilter('verfuegbar',this)">Verfügbar</button>
+      <button class="chip"         onclick="setFilter('ueberfaellig',this)">Überfällig</button>
+      <button class="chip"         onclick="setFilter('schliesssystem',this)">Schliesssystem</button>
+    </div>
+    <div id="keyList">
+      <div class="empty-state">
+        <span class="es-icon">🔑</span>
+        <p>Noch keine Schlüssel erfasst.<br>Starte mit der Erfassung!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- =========================================================
+     STATISTIK
+========================================================= -->
+<div id="page-stats" class="page">
+  <div class="inner">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-icon">🔑</span>
+        <div class="stat-number" id="statTotal"      style="color:var(--primary)">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">📤</span>
+        <div class="stat-number" id="statAusgegeben" style="color:var(--warning)">0</div>
+        <div class="stat-label">Ausgegeben</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">✅</span>
+        <div class="stat-number" id="statVerfuegbar" style="color:var(--success)">0</div>
+        <div class="stat-label">Verfügbar</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">🏢</span>
+        <div class="stat-number" id="statSysteme"   style="color:var(--gray-600)">0</div>
+        <div class="stat-label">Systeme</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Nach Schlüsseltyp</div>
+      <div id="typStats"><p style="color:var(--gray-400);font-size:13px;">Keine Daten vorhanden</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🏢 Nach Standort</div>
+      <div id="standortStats"><p style="color:var(--gray-400);font-size:13px;">Keine Daten vorhanden</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">👤 Schlüssel pro Person</div>
+      <div id="personStats"><p style="color:var(--gray-400);font-size:13px;">Keine ausgegeb. Schlüssel</p></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- =========================================================
+     SETUP
+========================================================= -->
+<div id="page-settings" class="page">
+  <div class="inner">
+
+    <!-- Google Sheets -->
+    <div class="setup-section">
+      <h3>⚙️ Google Sheets Verbindung</h3>
+      <div class="form-group">
+        <label class="form-label">Apps Script URL</label>
+        <input type="url" id="apiUrl" class="form-input"
+               placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:auto;" onclick="saveApiUrl()">
+        💾 Speichern &amp; Testen
+      </button>
+      <div>
+        <span id="connBadge" class="conn-badge nok">Nicht verbunden</span>
+      </div>
+    </div>
+
+    <!-- Benutzername -->
+    <div class="setup-section">
+      <h3>👤 Mein Name</h3>
+      <div class="form-group">
+        <label class="form-label">Name (wird bei jeder Erfassung gespeichert)</label>
+        <input type="text" id="userName" class="form-input" placeholder="z.B. Max Muster">
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="saveUserName()">
+        💾 Speichern
+      </button>
+    </div>
+
+    <!-- Google Apps Script Anleitung -->
+    <div class="setup-section">
+      <h3>📖 Einrichtungsanleitung</h3>
+      <div>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text"><strong>Google Sheet erstellen</strong> und Blatt «Schlüssel» benennen</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text"><strong>Erweiterungen → Apps Script</strong> öffnen und den Code aus
+            <code>apps-script-schluessel.js</code> einfügen</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Funktion <strong>«doGet»</strong> auswählen → ▶ Ausführen →
+            Berechtigungen erteilen</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text"><strong>Bereitstellen → Neue Bereitstellung → Web-App</strong><br>
+            Ausführen als: <strong>Ich</strong> · Zugriff: <strong>Jeder</strong></div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-text">URL kopieren, oben einfügen und
+            <strong>Speichern &amp; Testen</strong> klicken</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GitHub Pages -->
+    <div class="setup-section">
+      <h3>🚀 GitHub Pages Deployment</h3>
+      <div>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Neues GitHub Repository erstellen (z.B. <code>schluessel-app</code>)</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">Alle Dateien hochladen:
+            <code>index.html</code>, <code>sw.js</code>, <code>manifest.json</code>,
+            <code>icon-192.png</code>, <code>icon-512.png</code>, <code>.nojekyll</code></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text"><strong>Settings → Pages → Source:</strong> main Branch / root</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text">App erreichbar unter:
+            <code>https://USERNAME.github.io/schluessel-app/</code></div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-text">Neue API-URL im Setup eintragen – fertig!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Datenverwaltung -->
+    <div class="setup-section">
+      <h3>🗄️ Datenverwaltung</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" style="width:auto;" onclick="syncFromSheets()">
+          🔄 Von Sheets laden
+        </button>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="exportCSV()">
+          📥 CSV exportieren
+        </button>
+        <button class="btn btn-danger btn-sm" style="width:auto;" onclick="clearLocalData()">
+          🗑️ Lokale Daten löschen
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== DETAIL-OVERLAY ===== -->
+<div id="detailOverlay" class="detail-overlay">
+  <div class="detail-header">
+    <button class="detail-back" onclick="closeDetail()">←</button>
+    <div>
+      <h2 id="detailTitle" style="font-size:17px; font-weight:700;"></h2>
+      <div id="detailSub" style="font-size:12px; opacity:0.75; margin-top:2px;"></div>
+    </div>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast"></div>
+
+
+<script>
+/* =========================================================
+   STATE
+========================================================= */
+let keys = [];
+let currentFilter = 'alle';
+let photoBase64   = '';
+let bridgeToken   = null;
+let bridgePollInt = null;
+let toastTimer    = null;
+
+/* =========================================================
+   INIT
+========================================================= */
+(function init() {
+  // Daten laden (neue Schlüssel zuerst, dann Legacy)
+  try       { keys = JSON.parse(localStorage.getItem('cachedKeys') || '[]'); }
+  catch (e) { keys = []; }
+  if (!keys.length) {
+    try       { keys = JSON.parse(localStorage.getItem('keys') || '[]'); }
+    catch (e) { keys = []; }
+  }
+
+  // Gespeicherte Werte in Felder schreiben
+  const apiUrl = getApiUrl();
+  const uName  = getUserName();
+  if (apiUrl) { document.getElementById('apiUrl').value = apiUrl; }
+  else        { document.getElementById('setupNotice').classList.add('show'); }
+  if (uName)  { document.getElementById('userName').value = uName; }
+
+  // Header-Subtitle mit Benutzername
+  if (uName) document.getElementById('headerSubtitle').textContent = 'RiMa Design · ' + uName;
+
+  // Online-Status
+  updateOnlineStatus();
+  window.addEventListener('online',  updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+
+  // Service Worker (GitHub Pages benötigt relative Pfade)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(function(e) {
+      console.warn('SW-Registrierung:', e);
+    });
+  }
+
+  updateDashboard();
+})();
+
+function getApiUrl()  { return localStorage.getItem('apiUrl')   || ''; }
+function getUserName(){ return localStorage.getItem('userName') || ''; }
+
+function updateOnlineStatus() {
+  var online = navigator.onLine;
+  document.getElementById('statusDot').className   = 'status-dot' + (online ? '' : ' offline');
+  document.getElementById('statusLabel').textContent = online ? 'Online' : 'Offline';
+}
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+function showPage(name, tabEl) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('page-' + name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+
+  if (name === 'liste')     renderKeyList();
+  if (name === 'stats')     updateStats();
+  if (name === 'dashboard') updateDashboard();
+  window.scrollTo(0, 0);
+}
+
+function navTo(name) {
+  var tabs = document.querySelectorAll('.nav-tab');
+  var map  = { dashboard: 0, erfassung: 1, liste: 2, stats: 3, settings: 4 };
+  showPage(name, tabs[map[name]]);
+}
+
+function filterGo(filter) {
+  currentFilter = filter;
+  navTo('liste');
+  setTimeout(function() {
+    document.querySelectorAll('.chip').forEach(function(c) { c.classList.remove('active'); });
+    var idx = { alle:0, ausgegeben:1, verfuegbar:2, ueberfaellig:3, schliesssystem:4 }[filter] || 0;
+    var chips = document.querySelectorAll('.chip');
+    if (chips[idx]) chips[idx].classList.add('active');
+    renderKeyList();
+  }, 60);
+}
+
+/* =========================================================
+   SETUP SPEICHERN
+========================================================= */
+function saveApiUrl() {
+  var url = document.getElementById('apiUrl').value.trim();
+  if (!url) { showToast('Bitte URL eingeben'); return; }
+  localStorage.setItem('apiUrl', url);
+  document.getElementById('setupNotice').classList.remove('show');
+  showToast('💾 Gespeichert – teste Verbindung...');
+  testConnection(url);
+}
+
+function saveUserName() {
+  var name = document.getElementById('userName').value.trim();
+  localStorage.setItem('userName', name);
+  if (name) document.getElementById('headerSubtitle').textContent = 'RiMa Design · ' + name;
+  showToast('✅ Name gespeichert');
+}
+
+async function testConnection(url) {
+  var badge = document.getElementById('connBadge');
+  badge.className = 'conn-badge nok';
+  badge.textContent = '⏳ Verbinde...';
+  try {
+    var resp = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    var data = await resp.json();
+    if (data.status === 'ok') {
+      badge.className = 'conn-badge ok';
+      badge.textContent = '✅ Verbunden';
+      showToast('✅ Verbindung erfolgreich!');
+    } else {
+      badge.className = 'conn-badge err';
+      badge.textContent = '⚠️ Fehler in Antwort';
+    }
+  } catch (e) {
+    badge.className = 'conn-badge err';
+    badge.textContent = '❌ Keine Verbindung';
+    showToast('❌ Verbindung fehlgeschlagen');
+  }
+}
+
+/* =========================================================
+   FOTO
+========================================================= */
+function openCamera()    { document.getElementById('cameraInput').click(); }
+function openFilePicker(){ document.getElementById('fileInput').click(); }
+
+function handlePhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      var maxW = 900;
+      var w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      photoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+      showPhotoPreview(photoBase64);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function showPhotoPreview(src) {
+  document.getElementById('photoPreview').src = src;
+  document.getElementById('photoPreview').style.display = 'block';
+  document.getElementById('photoPlaceholder').style.display = 'none';
+  document.getElementById('photoSection').classList.add('has-photo');
+}
+
+function clearPhoto() {
+  photoBase64 = '';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoPlaceholder').style.display = 'block';
+  document.getElementById('photoSection').classList.remove('has-photo');
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('fileInput').value   = '';
+  stopQrBridge();
+}
+
+/* =========================================================
+   QR BRIDGE – Foto mit Handy aufnehmen
+   Funktioniert über Google Apps Script als Brücke:
+   1. App generiert Token + QR-Code (URL zur Kamera-Seite im Apps Script)
+   2. Handy öffnet URL, fotografiert, sendet Bild an Apps Script
+   3. App pollt alle 3 Sek. ob Foto da ist
+========================================================= */
+function startQrBridge() {
+  var apiUrl = getApiUrl();
+  if (!apiUrl) {
+    showToast('⚠️ Bitte zuerst API-URL im Setup eintragen!');
+    return;
+  }
+
+  bridgeToken = 'ph_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+  var phoneUrl = apiUrl + '?action=camera&token=' + encodeURIComponent(bridgeToken);
+
+  var section = document.getElementById('qrBridgeSection');
+  section.classList.add('active');
+
+  // QR-Code generieren
+  var qrContainer = document.getElementById('qrCodeDisplay');
+  qrContainer.innerHTML = '';
+  new QRCode(qrContainer, {
+    text: phoneUrl,
+    width: 200, height: 200,
+    colorDark: '#1d4ed8', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  // Fallback-Link für manuelle Eingabe
+  document.getElementById('qrFallbackLink').innerHTML =
+    'Oder: <a href="' + escHtml(phoneUrl) + '" target="_blank">Link manuell öffnen</a>';
+
+  document.getElementById('qrBridgeStatus').className   = 'qr-status waiting';
+  document.getElementById('qrBridgeStatus').textContent = '⏳ Warte auf Foto vom Handy...';
+
+  if (bridgePollInt) clearInterval(bridgePollInt);
+  bridgePollInt = setInterval(pollForPhoto, 3000);
+}
+
+async function pollForPhoto() {
+  if (!bridgeToken) return;
+  var apiUrl = getApiUrl();
+  if (!apiUrl) return;
+  try {
+    var resp = await fetch(
+      apiUrl + '?action=checkphoto&token=' + encodeURIComponent(bridgeToken),
+      { signal: AbortSignal.timeout(6000) }
+    );
+    var result = await resp.json();
+    if (result.status === 'ok' && result.photoUrl) {
+      clearInterval(bridgePollInt);
+      bridgePollInt = null;
+      bridgeToken   = null;
+
+      document.getElementById('qrBridgeStatus').className   = 'qr-status received';
+      document.getElementById('qrBridgeStatus').textContent = '✅ Foto empfangen!';
+
+      photoBase64 = '__DRIVE__' + result.photoUrl;
+      showPhotoPreview(result.photoUrl);
+      showToast('📸 Foto vom Handy empfangen!');
+
+      setTimeout(function() {
+        document.getElementById('qrBridgeSection').classList.remove('active');
+      }, 2500);
+    }
+  } catch (e) {
+    // Netzwerk-Fehler: beim nächsten Poll erneut versuchen
+  }
+}
+
+function stopQrBridge() {
+  if (bridgePollInt) { clearInterval(bridgePollInt); bridgePollInt = null; }
+  bridgeToken = null;
+  document.getElementById('qrBridgeSection').classList.remove('active');
+  document.getElementById('qrCodeDisplay').innerHTML   = '';
+  document.getElementById('qrFallbackLink').innerHTML  = '';
+}
+
+/* =========================================================
+   SYSTEM FIELDS TOGGLE
+========================================================= */
+function toggleSystemFields() {
+  var show = ['Schliesssystem','Transponder','Chipkarte','Codekarte']
+    .indexOf(document.getElementById('schluesselTyp').value) >= 0;
+  document.getElementById('systemFields').classList.toggle('visible', show);
+}
+
+/* =========================================================
+   SCHLÜSSEL SPEICHERN
+========================================================= */
+async function submitKey() {
+  var nr  = document.getElementById('schluesselNr').value.trim();
+  var bez = document.getElementById('bezeichnung').value.trim();
+  if (!nr)  { showToast('⚠️ Schlüssel-Nr. ist Pflichtfeld!'); document.getElementById('schluesselNr').focus(); return; }
+  if (!bez) { showToast('⚠️ Bezeichnung ist Pflichtfeld!'); document.getElementById('bezeichnung').focus(); return; }
+
+  var keyData = {
+    id:            Date.now().toString(),
+    timestamp:     new Date().toISOString(),
+    schluesselNr:  nr,
+    bezeichnung:   bez,
+    schluesselTyp: document.getElementById('schluesselTyp').value,
+    systemName:    document.getElementById('systemName').value.trim(),
+    systemGruppe:  document.getElementById('systemGruppe').value.trim(),
+    hersteller:    document.getElementById('hersteller').value.trim(),
+    profil:        document.getElementById('profil').value.trim(),
+    standort:      document.getElementById('standort').value.trim(),
+    ausgegebenAn:  document.getElementById('ausgegebenAn').value.trim(),
+    ausgabeDatum:  document.getElementById('ausgabeDatum').value,
+    rueckgabeDatum:document.getElementById('rueckgabeDatum').value,
+    anzahl:        document.getElementById('anzahl').value || '1',
+    bemerkung:     document.getElementById('bemerkung').value.trim(),
+    foto:          photoBase64,
+    erfasstVon:    getUserName()
+  };
+
+  keys.push(keyData);
+  saveLocal();
+
+  var apiUrl = getApiUrl();
+  var btn    = document.getElementById('submitBtn');
+
+  if (apiUrl) {
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner"></span> Speichern...';
+    try {
+      var sd = Object.assign({}, keyData);
+      if (sd.foto && sd.foto.startsWith('__DRIVE__')) {
+        sd.foto = sd.foto.replace('__DRIVE__', '');
+        sd.fotoIsDriveUrl = true;
+      }
+      // Foto auf max. 60 KB begrenzen falls direkt eingebettet
+      if (sd.foto && !sd.fotoIsDriveUrl && sd.foto.length > 80000) {
+        sd.foto = sd.foto.substring(0, 80000);
+      }
+      await fetch(apiUrl, {
+        method: 'POST',
+        mode:   'no-cors',
+        headers:{ 'Content-Type': 'application/json' },
+        body:   JSON.stringify(sd)
+      });
+      showToast('✅ Erfolgreich gespeichert!');
+    } catch (e) {
+      showToast('⚠️ Lokal gespeichert (kein Netz)');
+    }
+    btn.disabled  = false;
+    btn.innerHTML = '✅ Schlüssel speichern';
+  } else {
+    showToast('✅ Lokal gespeichert');
+  }
+
+  resetForm();
+  updateDashboard();
+}
+
+function saveLocal() {
+  localStorage.setItem('cachedKeys', JSON.stringify(keys));
+}
+
+function resetForm() {
+  ['schluesselNr','bezeichnung','systemName','systemGruppe',
+   'hersteller','profil','standort','ausgegebenAn','bemerkung']
+    .forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  document.getElementById('schluesselTyp').value  = '';
+  document.getElementById('anzahl').value         = '1';
+  document.getElementById('ausgabeDatum').value   = '';
+  document.getElementById('rueckgabeDatum').value = '';
+  document.getElementById('systemFields').classList.remove('visible');
+  clearPhoto();
+}
+
+/* =========================================================
+   SYNC VON GOOGLE SHEETS
+========================================================= */
+async function syncFromSheets() {
+  var apiUrl = getApiUrl();
+  if (!apiUrl) { showToast('⚠️ Keine API-URL konfiguriert'); return; }
+  showToast('🔄 Synchronisiere...');
+  try {
+    var resp = await fetch(apiUrl, { signal: AbortSignal.timeout(15000) });
+    var data = await resp.json();
+    if (data.status === 'ok' && Array.isArray(data.data)) {
+      keys = data.data.map(function(k) {
+        return Object.assign({}, k, {
+          id:   k.timestamp || (Date.now() + Math.random()).toString(),
+          foto: k.fotoUrl || k.foto || ''
+        });
+      });
+      saveLocal();
+      updateDashboard();
+      showToast('✅ ' + keys.length + ' Schlüssel geladen');
+    } else {
+      showToast('⚠️ Unerwartete Server-Antwort');
+    }
+  } catch (e) {
+    showToast('❌ Sync fehlgeschlagen');
+  }
+}
+
+/* =========================================================
+   DASHBOARD
+========================================================= */
+function isOverdue(k) {
+  if (!k.ausgegebenAn || k.rueckgabeDatum || !k.ausgabeDatum) return false;
+  var days = (Date.now() - new Date(k.ausgabeDatum)) / 86400000;
+  return days > 90;
+}
+
+function updateDashboard() {
+  var total      = keys.length;
+  var ausgegeben = keys.filter(function(k) { return k.ausgegebenAn && !k.rueckgabeDatum; }).length;
+  var overdue    = keys.filter(isOverdue).length;
+
+  document.getElementById('dTotal').textContent      = total;
+  document.getElementById('dAusgegeben').textContent = ausgegeben;
+  document.getElementById('dVerfuegbar').textContent = total - ausgegeben;
+  document.getElementById('dOverdue').textContent    = overdue;
+
+  // Warnungen
+  var warnings = keys.filter(isOverdue);
+  var wDiv = document.getElementById('dashWarnings');
+  if (warnings.length) {
+    wDiv.innerHTML = warnings.slice(0, 5).map(function(k) {
+      var days = Math.floor((Date.now() - new Date(k.ausgabeDatum)) / 86400000);
+      return '<div class="warning-item" onclick="showDetail(\'' + escHtml(k.id) + '\')">'
+        + '<div class="wi-icon">⚠️</div>'
+        + '<div class="wi-text"><strong>' + escHtml(k.schluesselNr) + ' – ' + escHtml(k.bezeichnung) + '</strong>'
+        + '<span>Ausgegeben an ' + escHtml(k.ausgegebenAn) + ' – seit ' + days + ' Tagen nicht zurückgegeben</span>'
+        + '</div></div>';
+    }).join('');
+  } else {
+    wDiv.innerHTML = '';
+  }
+
+  // Letzte Einträge
+  var recent = keys.slice().reverse().slice(0, 6);
+  var rDiv   = document.getElementById('dashRecent');
+  if (recent.length) {
+    rDiv.innerHTML = recent.map(function(k) {
+      var isA = k.ausgegebenAn && !k.rueckgabeDatum;
+      var ov  = isOverdue(k);
+      var src = resolvePhoto(k.foto);
+      var thumb = src
+        ? '<div class="recent-thumb"><img src="' + escHtml(src) + '" onerror="this.parentElement.innerHTML=\'🔑\'"></div>'
+        : '<div class="recent-thumb">🔑</div>';
+      var bClass = ov ? 'mb-over' : (isA ? 'mb-out' : 'mb-in');
+      var bText  = ov ? '⚠️ Überfällig' : (isA ? 'Ausgegeben' : 'Verfügbar');
+      return '<div class="recent-item" onclick="showDetail(\'' + escHtml(k.id) + '\')">'
+        + thumb
+        + '<div class="recent-info">'
+        + '<div class="recent-nr">'  + escHtml(k.schluesselNr) + '</div>'
+        + '<div class="recent-desc">' + escHtml(k.bezeichnung) + (k.standort ? ' · ' + escHtml(k.standort) : '') + '</div>'
+        + '</div>'
+        + '<span class="mini-badge ' + bClass + '">' + bText + '</span>'
+        + '</div>';
+    }).join('');
+  } else {
+    rDiv.innerHTML = '<div class="empty-state" style="padding:16px 0 4px;">'
+      + '<span class="es-icon" style="font-size:28px;">🔑</span>'
+      + '<p>Noch keine Schlüssel erfasst</p></div>';
+  }
+}
+
+/* =========================================================
+   SCHLÜSSEL-LISTE
+========================================================= */
+function renderKeyList() {
+  var c = document.getElementById('keyList');
+  var s = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+
+  var f = keys.filter(function(k) {
+    if (s) {
+      var hay = (k.schluesselNr + ' ' + k.bezeichnung + ' ' + k.ausgegebenAn
+                 + ' ' + k.standort + ' ' + k.hersteller + ' ' + k.bemerkung).toLowerCase();
+      if (hay.indexOf(s) < 0) return false;
+    }
+    if (currentFilter === 'ausgegeben')   return k.ausgegebenAn && !k.rueckgabeDatum;
+    if (currentFilter === 'verfuegbar')   return !k.ausgegebenAn || !!k.rueckgabeDatum;
+    if (currentFilter === 'ueberfaellig') return isOverdue(k);
+    if (currentFilter === 'schliesssystem')
+      return ['Schliesssystem','Transponder','Chipkarte','Codekarte'].indexOf(k.schluesselTyp) >= 0;
+    return true;
+  });
+
+  if (!f.length) {
+    c.innerHTML = '<div class="empty-state"><span class="es-icon">🔍</span>'
+      + '<p>Keine Schlüssel gefunden</p></div>';
+    return;
+  }
+
+  c.innerHTML = f.map(function(k) {
+    var isA = k.ausgegebenAn && !k.rueckgabeDatum;
+    var ov  = isOverdue(k);
+    var src = resolvePhoto(k.foto);
+    var thumb = src
+      ? '<div class="key-thumb"><img src="' + escHtml(src) + '" onerror="this.parentElement.innerHTML=\'🔑\'"></div>'
+      : '<div class="key-thumb">🔑</div>';
+    var sc = ov ? 'status-overdue' : (isA ? 'status-ausgegeben' : 'status-verfuegbar');
+    var st = ov ? '⚠️ Überfällig'  : (isA ? 'Ausgegeben'       : 'Verfügbar');
+    return '<div class="key-item" onclick="showDetail(\'' + escHtml(k.id) + '\')">'
+      + thumb
+      + '<div class="key-info">'
+      + '<div class="key-nr">'   + escHtml(k.schluesselNr) + '</div>'
+      + '<div class="key-desc">' + escHtml(k.bezeichnung) + (k.standort ? ' · ' + escHtml(k.standort) : '') + '</div>'
+      + '</div>'
+      + '<span class="key-status ' + sc + '">' + st + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(function(c) { c.classList.remove('active'); });
+  el.classList.add('active');
+  renderKeyList();
+}
+
+/* =========================================================
+   DETAIL-ANSICHT
+========================================================= */
+function showDetail(id) {
+  var k = null;
+  for (var i = 0; i < keys.length; i++) { if (keys[i].id === id) { k = keys[i]; break; } }
+  if (!k) return;
+
+  document.getElementById('detailTitle').textContent = k.schluesselNr + ' – ' + k.bezeichnung;
+  document.getElementById('detailSub').textContent   = k.schluesselTyp || '';
+
+  var src = resolvePhoto(k.foto);
+  var html = '';
+  if (src) html += '<img src="' + escHtml(src) + '" class="detail-photo" onerror="this.style.display=\'none\'">';
+
+  // Schlüsseldaten
+  var fields = [
+    ['Schlüssel-Nr.',  k.schluesselNr],
+    ['Bezeichnung',    k.bezeichnung],
+    ['Typ',            k.schluesselTyp],
+    ['Schliesssystem', k.systemName],
+    ['Gruppe',         k.systemGruppe],
+    ['Hersteller',     k.hersteller],
+    ['Profil',         k.profil],
+    ['Standort',       k.standort],
+    ['Anzahl',         k.anzahl],
+    ['Erfasst von',    k.erfasstVon]
+  ].filter(function(x) { return !!x[1]; });
+
+  if (fields.length) {
+    html += '<div class="detail-section"><div class="detail-section-title">Schlüsseldaten</div>';
+    fields.forEach(function(x) {
+      html += '<div class="detail-field">'
+        + '<div class="df-label">' + escHtml(x[0]) + '</div>'
+        + '<div class="df-value">' + escHtml(x[1]) + '</div>'
+        + '</div>';
+    });
+    html += '</div>';
+  }
+
+  // Ausgabe
+  var ausgabe = [
+    ['Ausgegeben an',  k.ausgegebenAn],
+    ['Ausgabedatum',   formatDate(k.ausgabeDatum)],
+    ['Rückgabedatum',  formatDate(k.rueckgabeDatum)]
+  ].filter(function(x) { return !!x[1]; });
+
+  if (ausgabe.length) {
+    html += '<div class="detail-section"><div class="detail-section-title">Ausgabe</div>';
+    ausgabe.forEach(function(x) {
+      html += '<div class="detail-field">'
+        + '<div class="df-label">' + escHtml(x[0]) + '</div>'
+        + '<div class="df-value">' + escHtml(x[1]) + '</div>'
+        + '</div>';
+    });
+    html += '</div>';
+  }
+
+  // Bemerkung
+  if (k.bemerkung) {
+    html += '<div class="detail-section"><div class="detail-section-title">Bemerkung</div>'
+      + '<p style="font-size:13px;color:var(--gray-700);line-height:1.6;">' + escHtml(k.bemerkung) + '</p>'
+      + '</div>';
+  }
+
+  html += '<div style="margin-top:4px;">'
+    + '<button class="btn btn-danger btn-sm" onclick="deleteKey(\'' + escHtml(k.id) + '\')">🗑️ Löschen</button>'
+    + '</div>';
+
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('active');
+}
+
+async function deleteKey(id) {
+  if (!confirm('Schlüssel wirklich löschen?')) return;
+  var k   = keys.filter(function(x) { return x.id === id; })[0];
+  keys    = keys.filter(function(x) { return x.id !== id; });
+  saveLocal();
+  closeDetail();
+  renderKeyList();
+  updateDashboard();
+  showToast('🗑️ Gelöscht');
+
+  // Auch aus Google Sheets löschen
+  var apiUrl = getApiUrl();
+  if (apiUrl && k && k.timestamp) {
+    try {
+      await fetch(apiUrl + '?action=delete&ts=' + encodeURIComponent(k.timestamp));
+    } catch (e) { /* Kein Netz – OK */ }
+  }
+}
+
+/* =========================================================
+   STATISTIK
+========================================================= */
+function updateStats() {
+  var total      = keys.length;
+  var ausgegeben = keys.filter(function(k) { return k.ausgegebenAn && !k.rueckgabeDatum; }).length;
+  document.getElementById('statTotal').textContent      = total;
+  document.getElementById('statAusgegeben').textContent = ausgegeben;
+  document.getElementById('statVerfuegbar').textContent = total - ausgegeben;
+  document.getElementById('statSysteme').textContent    =
+    (new Set(keys.filter(function(k) { return k.systemName; }).map(function(k) { return k.systemName; }))).size;
+
+  function renderBars(containerId, data) {
+    if (!Object.keys(data).length) {
+      document.getElementById(containerId).innerHTML =
+        '<p style="color:var(--gray-400);font-size:13px;">Keine Daten vorhanden</p>';
+      return;
+    }
+    var max = Math.max.apply(null, Object.values(data));
+    var html = Object.entries(data)
+      .sort(function(a,b) { return b[1]-a[1]; })
+      .map(function(e) {
+        var pct = Math.round(e[1] / max * 100);
+        return '<div class="bar-row">'
+          + '<div class="bar-head"><span class="bar-name">' + escHtml(e[0]) + '</span>'
+          + '<span class="bar-count">' + e[1] + '</span></div>'
+          + '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>'
+          + '</div>';
+      }).join('');
+    document.getElementById(containerId).innerHTML = html;
+  }
+
+  var tc = {}; keys.forEach(function(k) { var x=k.schluesselTyp||'Unbekannt'; tc[x]=(tc[x]||0)+1; });
+  var oc = {}; keys.forEach(function(k) { var x=k.standort||'Kein Standort'; oc[x]=(oc[x]||0)+1; });
+  var pc = {};
+  keys.filter(function(k) { return k.ausgegebenAn && !k.rueckgabeDatum; })
+      .forEach(function(k) { pc[k.ausgegebenAn]=(pc[k.ausgegebenAn]||0)+1; });
+
+  renderBars('typStats',     tc);
+  renderBars('standortStats',oc);
+  renderBars('personStats',  pc);
+  if (!Object.keys(pc).length)
+    document.getElementById('personStats').innerHTML =
+      '<p style="color:var(--gray-400);font-size:13px;">Keine ausgegeb. Schlüssel</p>';
+}
+
+/* =========================================================
+   EXPORT
+========================================================= */
+function exportCSV() {
+  if (!keys.length) { showToast('Keine Daten vorhanden'); return; }
+  var header = 'Timestamp,SchluesselNr,Bezeichnung,Typ,Standort,AusgegebenAn,AusgabeDatum,RueckgabeDatum,Anzahl,ErfasstVon';
+  var rows   = keys.map(function(k) {
+    return [k.timestamp, k.schluesselNr, k.bezeichnung, k.schluesselTyp,
+            k.standort, k.ausgegebenAn, k.ausgabeDatum, k.rueckgabeDatum,
+            k.anzahl, k.erfasstVon]
+      .map(function(v) { return '"' + (v||'').replace(/"/g,'""') + '"'; })
+      .join(',');
+  });
+  var csv  = '\uFEFF' + [header].concat(rows).join('\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href = url;
+  a.download = 'schluessel-export-' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📥 CSV exportiert');
+}
+
+function clearLocalData() {
+  if (!confirm('Alle lokalen Daten wirklich löschen?\n(Google Sheets bleibt erhalten)')) return;
+  localStorage.removeItem('cachedKeys');
+  localStorage.removeItem('keys');
+  keys = [];
+  updateDashboard();
+  showToast('🗑️ Lokale Daten gelöscht');
+}
+
+/* =========================================================
+   HILFSFUNKTIONEN
+========================================================= */
+function resolvePhoto(foto) {
+  if (!foto) return '';
+  if (foto.startsWith('__DRIVE__')) return foto.replace('__DRIVE__', '');
+  return foto;
+}
+
+function showToast(msg) {
+  if (toastTimer) clearTimeout(toastTimer);
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  try { return new Date(d).toLocaleDateString('de-CH'); }
+  catch (e) { return d; }
+}
+
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+</script>
+</body>
+</html>
